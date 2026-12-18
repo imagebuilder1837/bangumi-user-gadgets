@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Bangumi 用户组件
 // @namespace    https://github.com/imagebuilder1837/bangumi-user-gadgets
-// @version      0.1.0
+// @version      0.1.1
 // @description  在 Bangumi 用户页个人导航中增加“组件”入口，查看该用户发布的超合金组件。
 // @author       imagebuilder1837
 // @match        https://bgm.tv/*
