@@ -59,6 +59,8 @@ function parseGarage(window, html, origin) {
     )
   )
     throw new Error("格纳库结构异常或列表不完整。");
+  // Skipping an unidentified card could turn a broken response into a
+  // convincing empty result for the very author we are looking for.
   const items = new Map();
   for (const li of lists[0].children) {
     const title = li.querySelector("h3 a.title");
@@ -176,7 +178,8 @@ async function withTimeout({ window, timers }, operation, message) {
   }
 }
 
-// Action requests deliberately do not share the read retry policy.
+// This GET changes state. A timeout can follow a committed action, so
+// retrying automatically would replay a request with an unknown outcome.
 export async function toggleGadget({ window, fetch, timers }, href) {
   const url = new URL(href);
   url.searchParams.set("ajax", "1");
@@ -192,6 +195,7 @@ export async function toggleGadget({ window, fetch, timers }, href) {
         }),
       "动作超时。",
     );
+    // Match chiiLib's HTTP-only signal; a login redirect can look successful.
     return response.ok;
   } catch {
     return false;

@@ -380,6 +380,8 @@ html[data-theme=dark] [data-user-gadgets-view] .gadgetList > li > .info { border
       )
     )
       throw new Error("格纳库结构异常或列表不完整。");
+    // Skipping an unidentified card could turn a broken response into a
+    // convincing empty result for the very author we are looking for.
     const items = new Map();
     for (const li of lists[0].children) {
       const title = li.querySelector("h3 a.title");
@@ -498,7 +500,8 @@ html[data-theme=dark] [data-user-gadgets-view] .gadgetList > li > .info { border
     }
   }
 
-  // Action requests deliberately do not share the read retry policy.
+  // This GET changes state. A timeout can follow a committed action, so
+  // retrying automatically would replay a request with an unknown outcome.
   async function toggleGadget({ window, fetch, timers }, href) {
     const url = new URL(href);
     url.searchParams.set("ajax", "1");
@@ -514,6 +517,7 @@ html[data-theme=dark] [data-user-gadgets-view] .gadgetList > li > .info { border
           }),
         "动作超时。",
       );
+      // Match chiiLib's HTTP-only signal; a login redirect can look successful.
       return response.ok;
     } catch {
       return false;
@@ -604,6 +608,8 @@ html[data-theme=dark] [data-user-gadgets-view] .gadgetList > li > .info { border
 
   function createCatalog(items, configuration) {
     const key = (main, sub = null) => JSON.stringify([main, sub]);
+    // Only a valid leading category path consumes tags. Later names can repeat
+    // category labels, so counts and filters must share this positional split.
     const roles = new Map();
     for (const item of items) {
       const main = configuration?.find((c) => c.name === item.tags[0]);
@@ -659,6 +665,7 @@ html[data-theme=dark] [data-user-gadgets-view] .gadgetList > li > .info { border
     }
     function related(filters) {
       if (filters.category === null || !configuration) return [];
+      // Counts describe the whole category; only availability follows the query.
       const counts = new Map();
       for (const item of items.filter((item) =>
         inCategory(item, filters.category),
@@ -741,6 +748,7 @@ html[data-theme=dark] [data-user-gadgets-view] .gadgetList > li > .info { border
     const { metric, directions } = sorting;
     const value = (item) =>
       metric === "collects" ? item.collects : item[metric].value;
+    // Ties inherit the previous sort, including when direction changes.
     return [...items].sort((a, b) => {
       const av = value(a),
         bv = value(b);
@@ -1443,7 +1451,8 @@ html[data-theme=dark] [data-user-gadgets-view] .gadgetList > li > .info { border
       if (window.location.hash !== "#gadgets") exit();
       schedule();
     }
-    // Exit synchronously before other virtual pages mount; enter in the next task.
+    // A microtask can run between native hashchange listeners. Exit now, but
+    // let other virtual pages release the host before inspecting it next task.
     window.addEventListener("hashchange", route, true);
     const initial = inspectHost(window);
     if (initial?.reason) fail(initial);

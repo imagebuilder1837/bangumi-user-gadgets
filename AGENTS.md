@@ -1,21 +1,35 @@
 # Repository instructions
 
-## 核心原则
+## Project constraints
 
-- 优先核对并复用适用的原生 CSS；仅为缺口增加自有根内的最小适配，并向用户说明。
-- metadata 与版本变更逐字段人工批准，开发依赖变更事先批准。
-- Issue 默认只读；仅在明确请求或相关技能授权具体动作时写入。
-- 提交采用 Conventional Commits；提交前在最终变更状态运行 `npm run check`，修改后重跑。
-- 文档仅记录当前有用且难以从代码直接获得的约定、理由和陷阱；细则单处维护。
+- Preserve Bangumi's host DOM and runtime state.
+- Reuse applicable Bangumi-native CSS first. Scope custom CSS to the component root and explain the gap and added styles to the user.
+- Userscript metadata and version fields require explicit per-field approval. Development dependency changes require prior approval. See `docs/agents/metadata.md`.
+- Agents run local checks only. Human browser verification follows `docs/development.md`.
+- `src/index.user.js` is generated. Locate maintained sources through `docs/architecture.md`.
+- Use Conventional Commits. Run `npm run check` on the final change state before committing.
 
-## 工作前读取
+## Documentation
 
-- 探索代码或修改领域文档：读取 [领域指南](docs/agents/domain.md)。
-- 实施、测试、构建或交付：读取 [开发与交付](docs/development.md)。
-- 修改宿主接管、格纳库解析、启停请求或站点样式：另读 [Bangumi 外部事实](docs/external/bangumi.md)。
-- 修改 userscript metadata、项目版本或开发依赖：读取 [人工治理](docs/agents/metadata.md)。
-- 操作 issue：读取 [tracker 指南](docs/agents/issue-tracker.md)；分类或改标签时另读 [triage 映射](docs/agents/triage-labels.md)。
+Read and maintain relevant documentation as its knowledge is used or changed. Create files when actual knowledge exists:
 
-## 维护入口
+- `README.md`: modify only when explicitly requested by the user.
+- `docs/user/`: extended user documentation beyond `README.md`.
+- `docs/product.md`: product positioning, mental model, design principles, and explicit non-goals.
+- `docs/architecture.md`: overall architecture, module responsibilities, code entry points, and key runtime flows.
+- `docs/development.md`: environment setup, build, and debug guide (omit pinned dependency versions).
+- `docs/external/`: reusable investigated facts about external systems.
 
-`src/index.user.js` 是生成物；修改维护源后单独构建，避免默认加载整个产物。维护边界见 [维护源导航](docs/module-guide.md)，行为约束见 [规格](docs/spec.md)；具体命令从 package scripts 定位。
+## Work Records
+
+Change-specific decision records and multi-session execution progress live on the project's issue tracker. Modify it only when explicitly requested by the user or within an authorized skill workflow.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues via `gh`. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Use the single-context layout: root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.

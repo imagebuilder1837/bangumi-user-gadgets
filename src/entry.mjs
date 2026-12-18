@@ -220,7 +220,8 @@ export function startApp({
     if (window.location.hash !== "#gadgets") exit();
     schedule();
   }
-  // Exit synchronously before other virtual pages mount; enter in the next task.
+  // A microtask can run between native hashchange listeners. Exit now, but
+  // let other virtual pages release the host before inspecting it next task.
   window.addEventListener("hashchange", route, true);
   const initial = inspectHost(window);
   if (initial?.reason) fail(initial);

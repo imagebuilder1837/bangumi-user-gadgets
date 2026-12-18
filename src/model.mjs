@@ -36,6 +36,8 @@ export function searchRanges(text, query) {
 
 export function createCatalog(items, configuration) {
   const key = (main, sub = null) => JSON.stringify([main, sub]);
+  // Only a valid leading category path consumes tags. Later names can repeat
+  // category labels, so counts and filters must share this positional split.
   const roles = new Map();
   for (const item of items) {
     const main = configuration?.find((c) => c.name === item.tags[0]);
@@ -89,6 +91,7 @@ export function createCatalog(items, configuration) {
   }
   function related(filters) {
     if (filters.category === null || !configuration) return [];
+    // Counts describe the whole category; only availability follows the query.
     const counts = new Map();
     for (const item of items.filter((item) =>
       inCategory(item, filters.category),
@@ -171,6 +174,7 @@ export function sortItems(items, sorting) {
   const { metric, directions } = sorting;
   const value = (item) =>
     metric === "collects" ? item.collects : item[metric].value;
+  // Ties inherit the previous sort, including when direction changes.
   return [...items].sort((a, b) => {
     const av = value(a),
       bv = value(b);
