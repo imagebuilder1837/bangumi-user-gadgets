@@ -1,6 +1,12 @@
 # Bangumi 外部事实
 
-依据：保存的 bgm.tv 格纳库与收藏页 HTML、配套 CSS、格纳库脚本、chiiLib，以及浏览器中的登录／匿名格纳库只读响应。个人页结构参考用户帖子项目的实测。静态材料与[人工实测](../development.md)分开看，尤其是扩展共存、布局和启停协议。
+依据：保存的 bgm.tv 格纳库与收藏页 HTML、配套 CSS、格纳库脚本、chiiLib，以及浏览器中的登录／匿名格纳库只读响应。个人页结构参考用户帖子项目的实测。
+
+## 头像菜单
+
+bgm.tv 登录好友页的静态样本中，右上角菜单为 `.idBadgerNeue > #badgeUserPanel`，同一 `li.group` 内依次有“小组”和“好友”两个链接。“小组”使用同源绝对地址 `/user/{key}/groups`，标识属于登录查看者。
+
+人工实测：在 bgm.tv、bangumi.tv 和 chii.in 登录后检查的非个人页中，原生头像菜单均存在，“小组”链接指向当前域的 `/user/{key}/groups`。
 
 ## 个人页
 

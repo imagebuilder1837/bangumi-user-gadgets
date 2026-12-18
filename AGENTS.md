@@ -5,7 +5,7 @@
 - Preserve Bangumi's host DOM and runtime state.
 - Reuse applicable Bangumi-native CSS first. Scope custom CSS to the component root and explain the gap and added styles to the user.
 - Userscript metadata and version fields require explicit per-field approval. Development dependency changes require prior approval. See `docs/agents/metadata.md`.
-- Agents run local checks only. Human browser verification follows `docs/development.md`.
+- Agents run and report local checks only.
 - `src/index.user.js` is generated. Locate maintained sources through `docs/architecture.md`.
 - Use Conventional Commits. Run `npm run check` on the final change state before committing.
 

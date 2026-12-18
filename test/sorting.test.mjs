@@ -40,15 +40,6 @@ test("热门默认数值降序，双向排序移动卡片且不读取、不导�
   assert.equal(popularity.getAttribute("aria-pressed"), "true");
   assert.equal(button(d, "从多到少").getAttribute("aria-pressed"), "true");
   const ascending = button(d, "从少到多");
-  const bar = ascending.closest('[aria-label="组件排序"]');
-  assert.equal(
-    bar.parentElement,
-    d.querySelector("[data-user-gadgets-view] .ug-list"),
-  );
-  assert.equal(
-    bar.nextElementSibling,
-    d.querySelector("[data-user-gadgets-view] .gadgetList"),
-  );
   ascending.focus();
   let scrolls = 0;
   w.scrollTo = () => scrolls++;

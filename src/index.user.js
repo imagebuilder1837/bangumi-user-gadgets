@@ -4,24 +4,9 @@
 // @version      0.1.0
 // @description  在 Bangumi 用户页个人导航中增加“组件”入口，查看该用户发布的超合金组件。
 // @author       imagebuilder1837
-// @match        https://bgm.tv/user/*
-// @match        https://bgm.tv/anime/list/*
-// @match        https://bgm.tv/book/list/*
-// @match        https://bgm.tv/music/list/*
-// @match        https://bgm.tv/game/list/*
-// @match        https://bgm.tv/real/list/*
-// @match        https://bangumi.tv/user/*
-// @match        https://bangumi.tv/anime/list/*
-// @match        https://bangumi.tv/book/list/*
-// @match        https://bangumi.tv/music/list/*
-// @match        https://bangumi.tv/game/list/*
-// @match        https://bangumi.tv/real/list/*
-// @match        https://chii.in/user/*
-// @match        https://chii.in/anime/list/*
-// @match        https://chii.in/book/list/*
-// @match        https://chii.in/music/list/*
-// @match        https://chii.in/game/list/*
-// @match        https://chii.in/real/list/*
+// @match        https://bgm.tv/*
+// @match        https://bangumi.tv/*
+// @match        https://chii.in/*
 // @run-at       document-end
 // @grant        none
 // @license      MIT
@@ -38,13 +23,44 @@
   const collectionPath =
     /^\/(anime|book|music|game|real)\/list\/([^/]+)(?:\/(wish|collect|do|on_hold|dropped))?\/?$/;
 
+  const userKey = /^[\p{L}\p{N}_-]+$/u;
+
+  function isBangumi({ protocol, hostname }) {
+    return (
+      protocol === "https:" &&
+      ["bgm.tv", "bangumi.tv", "chii.in"].includes(hostname)
+    );
+  }
+
+  function groupUser(link, origin) {
+    if (link.textContent.trim() !== "小组") return;
+    try {
+      const url = new URL(link.href);
+      if (url.origin !== origin) return;
+      const match = /^\/user\/([^/]+)\/groups\/?$/.exec(url.pathname);
+      if (match) return decodeURIComponent(match[1]);
+    } catch {
+      return;
+    }
+  }
+
+  function mountViewerLink({ document, location }) {
+    const panel = document.querySelector(".idBadgerNeue > #badgeUserPanel");
+    if (!panel || panel.querySelector("[data-user-gadgets-menu]")) return;
+    for (const link of panel.querySelectorAll(":scope > .group > a[href]")) {
+      const user = groupUser(link, location.origin);
+      if (!user || !userKey.test(user)) continue;
+      const entry = document.createElement("a");
+      entry.dataset.userGadgetsMenu = "";
+      entry.href = `${location.origin}/user/${user}#gadgets`;
+      entry.textContent = "组件";
+      link.after(entry);
+      return entry;
+    }
+  }
+
   function inspectHost(window, takeover = false) {
     const { document: d, location: l } = window;
-    if (
-      l.protocol !== "https:" ||
-      !["bgm.tv", "bangumi.tv", "chii.in"].includes(l.hostname)
-    )
-      return null;
     const u = userPath.exec(l.pathname),
       c = collectionPath.exec(l.pathname);
     if (!u && !c) return null;
@@ -58,8 +74,7 @@
     } catch {
       return fail("页面中的用户标识无法解码。");
     }
-    if (!/^[\p{L}\p{N}_-]+$/u.test(user))
-      return fail("页面中的用户标识格式无效。");
+    if (!userKey.test(user)) return fail("页面中的用户标识格式无效。");
     const links = [...nav.querySelectorAll(":scope > li > a[href]")];
     const blogs = links.filter((a) => {
       const url = new URL(a.href);
@@ -79,19 +94,7 @@
     } catch {
       return fail("日志链接用户标识无法解码。");
     }
-    const group = links.find((a) => {
-      const url = new URL(a.href);
-      try {
-        return (
-          a.textContent.trim() === "小组" &&
-          url.origin === l.origin &&
-          decodeURIComponent(url.pathname).replace(/\/$/, "") ===
-            `/user/${user}/groups`
-        );
-      } catch {
-        return false;
-      }
-    });
+    const group = links.find((a) => groupUser(a, l.origin) === user);
     if (!group) return null;
     const name = profile.querySelector("h1 .name");
     const nickname =
@@ -1241,14 +1244,36 @@ html[data-theme=dark] [data-user-gadgets-view] .gadgetList > li > .info { border
   }
 
   const applications = new WeakMap();
-  function startApp({
-    window,
-    fetch = window.fetch.bind(window),
-    timers = window,
-    now = () => Date.now(),
-  }) {
-    if (applications.has(window.document))
-      return applications.get(window.document);
+  function startApp(options) {
+    const { window } = options;
+    const d = window.document;
+    if (applications.has(d)) return applications.get(d);
+    let menu, profile;
+    if (isBangumi(window.location)) {
+      menu = mountViewerLink(window);
+      const initial = inspectHost(window);
+      if (initial) profile = startProfile(options, initial);
+    }
+    const app = {
+      stop() {
+        menu?.remove();
+        profile?.stop();
+        if (applications.get(d) === app) applications.delete(d);
+      },
+    };
+    applications.set(d, app);
+    return app;
+  }
+
+  function startProfile(
+    {
+      window,
+      fetch = window.fetch.bind(window),
+      timers = window,
+      now = () => Date.now(),
+    },
+    initial,
+  ) {
     const d = window.document,
       sessions = new Map();
     let mounted = null,
@@ -1454,11 +1479,10 @@ html[data-theme=dark] [data-user-gadgets-view] .gadgetList > li > .info { border
     // A microtask can run between native hashchange listeners. Exit now, but
     // let other virtual pages release the host before inspecting it next task.
     window.addEventListener("hashchange", route, true);
-    const initial = inspectHost(window);
-    if (initial?.reason) fail(initial);
+    if (initial.reason) fail(initial);
     else ensureEntry(initial);
     if (window.location.hash === "#gadgets") schedule();
-    const app = {
+    return {
       stop() {
         stopped = true;
         generation++;
@@ -1467,11 +1491,8 @@ html[data-theme=dark] [data-user-gadgets-view] .gadgetList > li > .info { border
         exit();
         entry?.querySelector("a")?.removeEventListener("click", onClick);
         entry?.remove();
-        applications.delete(d);
       },
     };
-    applications.set(d, app);
-    return app;
   }
 
   startApp({ window });

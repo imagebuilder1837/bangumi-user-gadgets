@@ -3,13 +3,44 @@ const userPath =
 const collectionPath =
   /^\/(anime|book|music|game|real)\/list\/([^/]+)(?:\/(wish|collect|do|on_hold|dropped))?\/?$/;
 
+const userKey = /^[\p{L}\p{N}_-]+$/u;
+
+export function isBangumi({ protocol, hostname }) {
+  return (
+    protocol === "https:" &&
+    ["bgm.tv", "bangumi.tv", "chii.in"].includes(hostname)
+  );
+}
+
+function groupUser(link, origin) {
+  if (link.textContent.trim() !== "小组") return;
+  try {
+    const url = new URL(link.href);
+    if (url.origin !== origin) return;
+    const match = /^\/user\/([^/]+)\/groups\/?$/.exec(url.pathname);
+    if (match) return decodeURIComponent(match[1]);
+  } catch {
+    return;
+  }
+}
+
+export function mountViewerLink({ document, location }) {
+  const panel = document.querySelector(".idBadgerNeue > #badgeUserPanel");
+  if (!panel || panel.querySelector("[data-user-gadgets-menu]")) return;
+  for (const link of panel.querySelectorAll(":scope > .group > a[href]")) {
+    const user = groupUser(link, location.origin);
+    if (!user || !userKey.test(user)) continue;
+    const entry = document.createElement("a");
+    entry.dataset.userGadgetsMenu = "";
+    entry.href = `${location.origin}/user/${user}#gadgets`;
+    entry.textContent = "组件";
+    link.after(entry);
+    return entry;
+  }
+}
+
 export function inspectHost(window, takeover = false) {
   const { document: d, location: l } = window;
-  if (
-    l.protocol !== "https:" ||
-    !["bgm.tv", "bangumi.tv", "chii.in"].includes(l.hostname)
-  )
-    return null;
   const u = userPath.exec(l.pathname),
     c = collectionPath.exec(l.pathname);
   if (!u && !c) return null;
@@ -23,8 +54,7 @@ export function inspectHost(window, takeover = false) {
   } catch {
     return fail("页面中的用户标识无法解码。");
   }
-  if (!/^[\p{L}\p{N}_-]+$/u.test(user))
-    return fail("页面中的用户标识格式无效。");
+  if (!userKey.test(user)) return fail("页面中的用户标识格式无效。");
   const links = [...nav.querySelectorAll(":scope > li > a[href]")];
   const blogs = links.filter((a) => {
     const url = new URL(a.href);
@@ -44,19 +74,7 @@ export function inspectHost(window, takeover = false) {
   } catch {
     return fail("日志链接用户标识无法解码。");
   }
-  const group = links.find((a) => {
-    const url = new URL(a.href);
-    try {
-      return (
-        a.textContent.trim() === "小组" &&
-        url.origin === l.origin &&
-        decodeURIComponent(url.pathname).replace(/\/$/, "") ===
-          `/user/${user}/groups`
-      );
-    } catch {
-      return false;
-    }
-  });
+  const group = links.find((a) => groupUser(a, l.origin) === user);
   if (!group) return null;
   const name = profile.querySelector("h1 .name");
   const nickname =

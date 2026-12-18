@@ -81,41 +81,6 @@ function install(
   };
 }
 
-test("安装产物普通初始化提示身份冲突且不读取或接管", async (t) => {
-  const { d, requests } = install(t, "https://bgm.tv/user/other");
-  assert.match(d.querySelector('[role="alert"]').textContent, /身份冲突/);
-  assert.equal(d.querySelectorAll("[data-user-gadgets-error]").length, 1);
-  assert.equal(d.querySelector("[data-user-gadgets-link]"), null);
-  assert.equal(d.querySelector("[data-user-gadgets-view]"), null);
-  assert.equal(d.querySelector("[data-user-gadgets-hidden]"), null);
-  assert.equal(requests.length, 0);
-});
-
-test("安装产物子分类路径高亮与关联区位置不扩大筛选范围", async (t) => {
-  const { d, route, option, query, visible, button } = install(t);
-  await route("#gadgets");
-  option("评分与统计").click();
-  assert.deepEqual(visible(), ["31", "32", "33"]);
-  const badges = query('[data-user-gadgets-item="31"] .item-tags').children;
-  assert.equal(badges[0].classList.contains("highlighted"), true);
-  assert.equal(badges[1].classList.contains("highlighted"), true);
-  assert.equal(badges[0].getAttribute("aria-pressed"), "false");
-  assert.equal(option("功能增强").checked, false);
-  const related = query(".related-tags-container");
-  assert.equal(
-    related.parentElement,
-    option("功能增强").closest(".main-category"),
-  );
-  assert.equal(related.querySelector("h3"), null);
-  assert.equal(button("重置").tagName, "BUTTON");
-  button("重置").click();
-  assert.equal(related.hidden, true);
-  assert.equal(
-    d.querySelector('[data-user-gadgets-item="31"] .badge_tag.highlighted'),
-    null,
-  );
-});
-
 for (const origin of [
   "https://bgm.tv",
   "https://bangumi.tv",

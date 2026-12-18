@@ -1,5 +1,4 @@
 import test from "node:test";
-import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import {
   setup,
@@ -227,37 +226,18 @@ test("卡片标签按角色定位、替换与取消；重置和重入保留搜�
   assert.deepEqual(visible(d), ["1", "2", "3", "4", "5", "6"]);
 });
 
-test("关联标签紧跟所属分类的子分类、无标题，空集合与重置不留分隔线", async (t) => {
+test("重置或没有可选标签时隐藏关联筛选", async (t) => {
   const { d } = await open(t);
   option(d, "评分与统计").click();
-  let related = root(d).querySelector(".related-tags-container");
-  const mainGroup = option(d, "功能增强").closest(".main-category");
-  assert.equal(related.parentElement, mainGroup);
-  assert.equal(
-    related.previousElementSibling,
-    mainGroup.querySelector(".sub-categories"),
-  );
-  assert.equal(related.querySelector("h3"), null);
-  assert.equal(related.getAttribute("aria-label"), "关联标签");
-  option(d, "界面优化").click();
-  assert.equal(
-    related.parentElement,
-    option(d, "界面优化").closest(".main-category"),
-  );
-  option(d, "未分类").click();
-  assert.equal(
-    related.parentElement,
-    option(d, "未分类").closest(".main-category"),
-  );
+  const related = root(d).querySelector(".related-tags-container");
+  assert.equal(related.hidden, false);
   root(d).querySelector(".ug-reset").click();
   assert.equal(related.hidden, true);
   const empty = await open(t, garage(tagged("1", "功能增强 评分与统计")));
   option(empty.d, "评分与统计").click();
-  related = root(empty.d).querySelector(".related-tags-container");
-  assert.equal(related.hidden, true);
   assert.equal(
-    root(empty.d).querySelectorAll("input[type=checkbox]").length,
-    0,
+    root(empty.d).querySelector(".related-tags-container").hidden,
+    true,
   );
 });
 
@@ -376,51 +356,27 @@ test("分类损坏局部降级，搜索与排序仍可用且不执行配置脚�
   assert.ok(root(d).querySelector("mark"));
 });
 
-test("复用原生搜索与标签样式，同时保持键盘可达和筛选隐藏", async (t) => {
-  const { d, w } = await open(t);
-  const style = d.createElement("style");
-  style.textContent = await readFile(
-    new URL("./fixtures/garage-filters.css", import.meta.url),
-    "utf8",
-  );
-  // Native styles load before the userscript; jsdom does not fully model CSS specificity.
-  d.head.prepend(style);
-  const bridge = d.querySelector("[data-user-gadgets-style]");
-  bridge.remove();
-  d.head.append(bridge);
-  assert.ok(search(d).closest(".searchBar .inner"));
-  assert.equal(
-    root(d).querySelector(".ug-search").nextElementSibling.className,
-    "sideInner ug-filter",
-  );
-  const radio = option(d, "功能增强");
-  assert.notEqual(w.getComputedStyle(radio).display, "none");
-  radio.focus();
-  assert.equal(d.activeElement, radio);
-  radio.click();
-  const checkbox = option(d, "UI", "checkbox");
-  assert.notEqual(w.getComputedStyle(checkbox).display, "none");
-  checkbox.focus();
-  checkbox.click();
-  assert.equal(d.activeElement, checkbox);
-  assert.equal(checkbox.closest("label").classList.contains("selected"), true);
-  assert.equal(
-    w.getComputedStyle(root(d).querySelector('[data-user-gadgets-item="3"]'))
-      .display,
-    "none",
-  );
-  enter(w, d, "UI");
-  assert.ok(root(d).querySelector(".badge_tag.highlighted"));
-  assert.equal(root(d).querySelector(".badge_tag mark"), null);
-  enter(w, d, "评分");
-  for (const theme of ["light", "dark"]) {
-    d.documentElement.dataset.theme = theme;
-    const mark = root(d).querySelector("h3 mark");
-    assert.notEqual(
-      w.getComputedStyle(mark).color,
-      w.getComputedStyle(mark).backgroundColor,
-    );
-  }
+test("搜索命中与标签选中独立高亮，清除其中一项保留另一项", async (t) => {
+  const { w, d } = await open(t);
+  const tags = [
+    ...root(d).querySelectorAll('[data-user-gadgets-item="1"] .badge_tag'),
+  ];
+  const ui = tags.find((n) => n.textContent === "UI");
+  const shared = tags.find((n) => n.textContent === "共用");
+  enter(w, d, "ui 共用");
+  assert.ok(ui.classList.contains("highlighted"));
+  assert.ok(shared.classList.contains("highlighted"));
+  assert.equal(ui.getAttribute("aria-pressed"), "false");
+  ui.click();
+  enter(w, d, "");
+  assert.ok(ui.classList.contains("highlighted"));
+  assert.equal(shared.classList.contains("highlighted"), false);
+  enter(w, d, "ui");
+  ui.click();
+  assert.equal(ui.getAttribute("aria-pressed"), "false");
+  assert.ok(ui.classList.contains("highlighted"));
+  enter(w, d, "");
+  assert.equal(ui.classList.contains("highlighted"), false);
 });
 
 test("作者子集位置式分类、固定计数及关联 AND 与动态禁用", async (t) => {

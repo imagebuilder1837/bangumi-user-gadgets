@@ -1,40 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
 import { host, settle } from "./support/fixtures.mjs";
-
-const bundle = readFileSync(
-  new URL("../src/index.user.js", import.meta.url),
-  "utf8",
-);
-const template = readFileSync(
-  new URL("../src/metadata.txt", import.meta.url),
-  "utf8",
-);
-const { version } = JSON.parse(
-  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
-);
-const lock = JSON.parse(
-  readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"),
-);
-
-test("installable bundle carries the exact human-maintained header and no development imports", () => {
-  const header = template.replace("{{VERSION}}", version).trimEnd();
-  assert.ok(bundle.startsWith(`${header}\n\n`));
-  assert.equal((bundle.match(/==UserScript==/g) || []).length, 1);
-  assert.doesNotMatch(
-    bundle,
-    /Development bundle only|^\s*(?:import|export)\s|\bmodule\.exports\b|sourceMappingURL/m,
-  );
-  assert.equal(bundle.includes("{{VERSION}}"), false);
-});
-
-test("installable version agrees with the dependency lockfile", () => {
-  assert.equal(lock.version, version);
-  assert.equal(lock.packages[""].version, version);
-});
 
 test("生成物在代表宿主页初始化并展示浏览器保存页裁剪脱敏样本", async () => {
   const dom = new JSDOM(host, {

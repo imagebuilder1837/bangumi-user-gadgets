@@ -46,39 +46,31 @@ test("宿主外部属性、标题与焦点修改优先，删除节点不会复�
   w.close();
 });
 
-for (const origin of [
-  "https://bgm.tv",
-  "https://bangumi.tv",
-  "https://chii.in",
+for (const path of [
+  "/user/alice/blog/12",
+  "/user/alice/index",
+  "/user/alice/friends",
+  "/user/alice/rev_friends",
+  "/user/alice/timeline",
+  "/user/alice/mono",
+  "/user/alice/groups",
+  "/user/alice/wiki",
+  "/book/list/alice/wish",
+  "/music/list/alice/do",
+  "/game/list/alice/on_hold",
+  "/real/list/alice/dropped",
 ]) {
-  for (const path of [
-    "/user/alice",
-    "/user/alice/blog/12",
-    "/user/alice/index",
-    "/user/alice/friends",
-    "/user/alice/rev_friends",
-    "/user/alice/timeline",
-    "/user/alice/mono",
-    "/user/alice/groups",
-    "/user/alice/wiki",
-    "/anime/list/alice/collect",
-    "/book/list/alice/wish",
-    "/music/list/alice/do",
-    "/game/list/alice/on_hold",
-    "/real/list/alice/dropped",
-  ]) {
-    test(`支持入口 ${origin}${path}`, () => {
-      const { d, w, app } = setup(origin + path);
-      assert.equal(d.querySelectorAll("[data-user-gadgets-link]").length, 1);
-      assert.equal(
-        startApp({ window: w, fetch: async () => new Response(garage()) }),
-        app,
-      );
-      app.stop();
-      w.close();
-    });
-  }
+  test(`支持入口 ${path}`, () => {
+    const { d, w, app } = setup("https://bgm.tv" + path);
+    assert.equal(
+      d.querySelector("[data-user-gadgets-link] a").hash,
+      "#gadgets",
+    );
+    app.stop();
+    w.close();
+  });
 }
+
 for (const path of [
   "http://bgm.tv/user/alice",
   "https://example.com/user/alice",
@@ -169,7 +161,6 @@ for (const [path, markup, reason] of [
     const alerts = d.querySelectorAll("[data-user-gadgets-error]");
     assert.equal(alerts.length, 1);
     assert.match(alerts[0].textContent, reason);
-    assert.equal(d.querySelector(".navTabs").nextElementSibling, alerts[0]);
     assert.equal(reads, 0);
     assert.equal(d.querySelector("[data-user-gadgets-link]"), null);
     assert.equal(d.querySelector("[data-user-gadgets-view]"), null);

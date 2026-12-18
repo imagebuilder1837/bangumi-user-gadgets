@@ -1,4 +1,4 @@
-import { inspectHost, mountHost } from "./host.mjs";
+import { inspectHost, isBangumi, mountHost, mountViewerLink } from "./host.mjs";
 import { readGarage, toggleGadget } from "./garage.mjs";
 import {
   authorItems,
@@ -10,14 +10,36 @@ import {
 import { renderView } from "./view.mjs";
 
 const applications = new WeakMap();
-export function startApp({
-  window,
-  fetch = window.fetch.bind(window),
-  timers = window,
-  now = () => Date.now(),
-}) {
-  if (applications.has(window.document))
-    return applications.get(window.document);
+export function startApp(options) {
+  const { window } = options;
+  const d = window.document;
+  if (applications.has(d)) return applications.get(d);
+  let menu, profile;
+  if (isBangumi(window.location)) {
+    menu = mountViewerLink(window);
+    const initial = inspectHost(window);
+    if (initial) profile = startProfile(options, initial);
+  }
+  const app = {
+    stop() {
+      menu?.remove();
+      profile?.stop();
+      if (applications.get(d) === app) applications.delete(d);
+    },
+  };
+  applications.set(d, app);
+  return app;
+}
+
+function startProfile(
+  {
+    window,
+    fetch = window.fetch.bind(window),
+    timers = window,
+    now = () => Date.now(),
+  },
+  initial,
+) {
   const d = window.document,
     sessions = new Map();
   let mounted = null,
@@ -223,11 +245,10 @@ export function startApp({
   // A microtask can run between native hashchange listeners. Exit now, but
   // let other virtual pages release the host before inspecting it next task.
   window.addEventListener("hashchange", route, true);
-  const initial = inspectHost(window);
-  if (initial?.reason) fail(initial);
+  if (initial.reason) fail(initial);
   else ensureEntry(initial);
   if (window.location.hash === "#gadgets") schedule();
-  const app = {
+  return {
     stop() {
       stopped = true;
       generation++;
@@ -236,9 +257,6 @@ export function startApp({
       exit();
       entry?.querySelector("a")?.removeEventListener("click", onClick);
       entry?.remove();
-      applications.delete(d);
     },
   };
-  applications.set(d, app);
-  return app;
 }

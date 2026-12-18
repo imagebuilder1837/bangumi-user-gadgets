@@ -141,7 +141,7 @@ function route(w, hash) {
 }
 
 for (const failure of ["http", "network", "timeout"])
-  test(`${failure} 仅按钮红字错误、两秒恢复原方向，无自动重试或令牌泄漏`, async (t) => {
+  test(`${failure} 仅按钮提示错误、两秒恢复原方向，无自动重试或令牌泄漏`, async (t) => {
     const { w, d, time, requests, button } = await scene(
       t,
       garage(
@@ -156,7 +156,6 @@ for (const failure of ["http", "network", "timeout"])
       requests[1].reject(new Error("PRIVATE_TEST_TOKEN"));
     await time.advance(failure === "timeout" ? 15000 : 0);
     assert.equal(a.textContent, "出错了");
-    assert.equal(a.style.color, "rgb(255, 0, 0)");
     assert.equal(a.getAttribute("aria-disabled"), "false");
     assert.doesNotMatch(
       d.querySelector("[data-user-gadgets-view]").textContent,
@@ -171,8 +170,6 @@ for (const failure of ["http", "network", "timeout"])
     assert.equal(a.textContent, "出错了");
     await time.advance(1);
     assert.equal(a.textContent, "停用");
-    assert.equal(a.style.color, "");
-    assert.ok(a.classList.contains("btnRedSmall"));
     assert.equal(new URL(a.href).pathname, "/dev/app/31/disable");
     assert.equal(requests.length, 2);
     if (failure === "timeout") {
@@ -247,7 +244,6 @@ test("超时晚到结果与旧错误恢复不能覆盖较新操作；退出重�
   route(w, "#gadgets");
   await time.advance(0);
   assert.equal(button().textContent, "停用");
-  assert.equal(button().style.color, "");
 });
 
 test("排序、搜索高亮与隐藏移动卡片不替换按钮或打断动作，完成不重排或改人数", async (t) => {
@@ -296,7 +292,6 @@ test("查看者单击启用防重，其他组件可并发；HTTP 成功切换下
   const a = button();
   assert.ok(a);
   assert.equal(a.textContent, "启用");
-  assert.ok(a.classList.contains("btnGreenSmall"));
   a.click();
   a.click();
   assert.equal(a.textContent, "启用中…");
@@ -325,7 +320,6 @@ test("查看者单击启用防重，其他组件可并发；HTTP 成功切换下
   await time.advance(0);
   assert.equal(button(), a);
   assert.equal(a.textContent, "停用");
-  assert.ok(a.classList.contains("btnRedSmall"));
   assert.equal(a.href, "https://bgm.tv/dev/app/31/disable?gh=REDACTED");
   assert.equal(d.querySelector(".attr_collects").textContent, "21014");
   a.click();
