@@ -16,8 +16,8 @@ export function startApp(options) {
   if (applications.has(d)) return applications.get(d);
   let menu, profile;
   if (isBangumi(window.location)) {
-    menu = mountViewerLink(window);
     const initial = inspectHost(window);
+    menu = mountViewerLink(window, initial?.user);
     if (initial) profile = startProfile(options, initial);
   }
   const app = {

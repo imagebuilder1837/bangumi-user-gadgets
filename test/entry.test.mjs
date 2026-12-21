@@ -15,6 +15,24 @@ for (const [scenario, url, markup, expected] of [
     ["https://chii.in/user/42#gadgets"],
   ],
   [
+    "本人好友页的两个入口保留分页并替换原锚点",
+    "https://bgm.tv/user/alice/friends?page=2#posts",
+    menu("/user/alice/groups") + host,
+    Array(2).fill("https://bgm.tv/user/alice/friends?page=2#gadgets"),
+  ],
+  [
+    "本人收藏页的两个入口都在原地打开",
+    "https://bgm.tv/book/list/alice/wish",
+    menu("/user/alice/groups") + host,
+    Array(2).fill("https://bgm.tv/book/list/alice/wish#gadgets"),
+  ],
+  [
+    "路径与个人导航身份冲突时菜单回到查看者主页",
+    "https://bgm.tv/user/bob/friends",
+    menu("/user/bob/groups") + host,
+    ["https://bgm.tv/user/bob#gadgets"],
+  ],
+  [
     "浏览他人主页时菜单指向查看者，个人导航仍指向页主",
     "https://bgm.tv/user/alice",
     menu("/user/bob/groups") + host,

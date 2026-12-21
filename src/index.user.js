@@ -44,7 +44,7 @@
     }
   }
 
-  function mountViewerLink({ document, location }) {
+  function mountViewerLink({ document, location }, profileUser) {
     const panel = document.querySelector(".idBadgerNeue > #badgeUserPanel");
     if (!panel || panel.querySelector("[data-user-gadgets-menu]")) return;
     for (const link of panel.querySelectorAll(":scope > .group > a[href]")) {
@@ -52,7 +52,10 @@
       if (!user || !userKey.test(user)) continue;
       const entry = document.createElement("a");
       entry.dataset.userGadgetsMenu = "";
-      entry.href = `${location.origin}/user/${user}#gadgets`;
+      entry.href =
+        user === profileUser
+          ? "#gadgets"
+          : `${location.origin}/user/${user}#gadgets`;
       entry.textContent = "组件";
       link.after(entry);
       return entry;
@@ -1250,8 +1253,8 @@ html[data-theme=dark] [data-user-gadgets-view] .gadgetList > li > .info { border
     if (applications.has(d)) return applications.get(d);
     let menu, profile;
     if (isBangumi(window.location)) {
-      menu = mountViewerLink(window);
       const initial = inspectHost(window);
+      menu = mountViewerLink(window, initial?.user);
       if (initial) profile = startProfile(options, initial);
     }
     const app = {

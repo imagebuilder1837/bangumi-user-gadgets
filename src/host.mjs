@@ -24,7 +24,7 @@ function groupUser(link, origin) {
   }
 }
 
-export function mountViewerLink({ document, location }) {
+export function mountViewerLink({ document, location }, profileUser) {
   const panel = document.querySelector(".idBadgerNeue > #badgeUserPanel");
   if (!panel || panel.querySelector("[data-user-gadgets-menu]")) return;
   for (const link of panel.querySelectorAll(":scope > .group > a[href]")) {
@@ -32,7 +32,10 @@ export function mountViewerLink({ document, location }) {
     if (!user || !userKey.test(user)) continue;
     const entry = document.createElement("a");
     entry.dataset.userGadgetsMenu = "";
-    entry.href = `${location.origin}/user/${user}#gadgets`;
+    entry.href =
+      user === profileUser
+        ? "#gadgets"
+        : `${location.origin}/user/${user}#gadgets`;
     entry.textContent = "组件";
     link.after(entry);
     return entry;
